@@ -1,0 +1,617 @@
+@import "@fontsource/jersey-10/latin-400.css";
+
+:root {
+  color-scheme: dark;
+  --ink: #121a2b;
+  --deep: #17335a;
+  --wash: #2f658c;
+  --paper: #f1e6cb;
+  --soft: #b9c9cf;
+  --red: #dc3a2a;
+  font: 400 clamp(22px, 0.8rem + 0.95vw, 36px) / 1.25 "Jersey 10", "Courier New", monospace;
+  /* Or an iPhone held sideways enlarges some of the words. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+* {
+  box-sizing: border-box;
+}
+/* The typeface has one weight. A faked bold smears its pixels. */
+h2,
+h3,
+b {
+  font-weight: 400;
+}
+body {
+  margin: 0;
+  background: #0b1526;
+  color: var(--paper);
+  overflow: hidden;
+}
+#stage {
+  position: fixed;
+  inset: 0;
+  /* The picture lies under the notch and the round corners. What is written on it does not: main.ts reads this. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#view {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: 2px;
+}
+
+#menu-button {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
+  transition: background 0.15s;
+}
+#menu-button span {
+  display: block;
+  width: 14px;
+  height: 16px;
+  margin: auto;
+  border-inline: 5px solid var(--paper);
+}
+/* The thumbs own the bottom corners on touch. The clock moves over for the button. */
+body.touching #menu-button {
+  top: max(10px, env(safe-area-inset-top));
+  bottom: auto;
+  right: max(10px, env(safe-area-inset-right));
+}
+/* The cat or something that hurts is behind it. The two bars stay. */
+body.touching #menu-button[data-over] {
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+/* What to do with a result. Under a phone's thumbs it is two buttons, elsewhere one, and a key leads to the title. */
+#after {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 14px;
+}
+.touching #after {
+  transition: opacity 0.15s;
+}
+#after[hidden] {
+  display: none;
+}
+/* Someone is still tapping through the ending. */
+#after[inert] {
+  opacity: 0.4;
+}
+#after button {
+  min-height: 46px;
+  outline: 4px solid var(--ink);
+  padding: 8px 20px;
+  white-space: nowrap;
+  border: 0;
+  background: var(--red);
+  box-shadow: inset 0 -4px 0 #0004;
+}
+.touching #after button {
+  min-height: 50px;
+  padding: 8px 24px;
+}
+#after #again {
+  background: var(--wash);
+}
+body:not(.touching) #again {
+  display: none;
+}
+/* On a phone held sideways the middle belongs to the sleeping crab, so they move into the shadow of the umbrella. */
+@media (max-height: 430px) {
+  #after {
+    left: auto;
+    translate: none;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
+
+/*
+ * Touch controls. They lie over the picture and never move it, and only show where the thumbs are: src/touch.ts
+ * takes the touches. Everything is placed from the edge its own thumb comes from, so that swapping hands only
+ * turns the direction round.
+ */
+#touch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* What a notch takes on the side of the buttons and on that of the stick. */
+  --notch: env(safe-area-inset-right, 0px);
+  --notch-stick: env(safe-area-inset-left, 0px);
+  /* Jump's outer corner. The other two are set from it, so all three keep clear of a notch together. */
+  --edge: max(22px, var(--notch));
+  --foot: max(26px, env(safe-area-inset-bottom, 0px));
+  --size: calc(80px * var(--pad, 1));
+  /* From the middle of one button to that of the next. A thumb that is not looked at spreads by about 18 px each way. */
+  --step: max(94px, var(--size) + 10px);
+}
+#touch[hidden] {
+  display: none;
+}
+#touch[data-swap] {
+  direction: rtl;
+  --notch: env(safe-area-inset-left, 0px);
+  --notch-stick: env(safe-area-inset-right, 0px);
+}
+#touch [data-press] {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  transition: opacity 0.15s;
+}
+/* The pictures on them are drawn by src/view/pads.ts, 32 by 32. */
+#touch [data-press] canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#touch canvas {
+  image-rendering: pixelated;
+}
+/* A thumb hides the button it presses, so that swells out from under it: at once on the way down, softly on the way back. */
+#touch [data-press] canvas {
+  transition: scale 0.14s ease-out;
+}
+#touch [data-press][data-down] canvas {
+  scale: 1.22;
+  transition-duration: 0.04s;
+}
+/* From now on the lunge is the double one. Seen from the corner of the eye. */
+#touch [data-swoop]:not([data-down]) canvas {
+  animation: swoop-ready 0.22s ease-out;
+}
+@keyframes swoop-ready {
+  40% {
+    scale: 1.25;
+  }
+}
+#touch[data-calm] [data-press="guard"] {
+  opacity: 0.35;
+}
+/* The cat or something that hurts is behind it. */
+#touch [data-over] {
+  opacity: 0.22;
+}
+/* Under thumbs nothing covers the last picture. A tap anywhere moves it on, and at the end come buttons of its own. They keep their places, which src/main.ts measures. */
+.touching.picture :is(#touch, #menu-button) {
+  visibility: hidden;
+}
+#touch [data-press="jump"] {
+  inset-inline-end: var(--edge);
+  bottom: var(--foot);
+}
+#touch [data-press="dash"] {
+  inset-inline-end: calc(var(--edge) + var(--step));
+  bottom: calc(var(--foot) + 14px);
+}
+#touch [data-press="guard"] {
+  inset-inline-end: calc(var(--edge) + 12px);
+  bottom: calc(var(--foot) + var(--step));
+}
+/* On a phone held sideways Jump and Lunge stay below the roof, clear of the cat, and Open below the lanterns' signs. */
+@media (max-height: 430px) {
+  #touch {
+    --edge: max(26px, var(--notch));
+    --foot: max(18px, env(safe-area-inset-bottom, 0px));
+    --size: calc(64px * var(--pad, 1));
+  }
+  #touch [data-press="dash"] {
+    bottom: calc(var(--foot) - 4px);
+  }
+}
+/* Held upright the thumbs have the houses below the roof to themselves. */
+@media (orientation: portrait) {
+  #touch {
+    --edge: max(14px, var(--notch));
+    --foot: max(22px, env(safe-area-inset-bottom, 0px));
+    --size: calc(74px * var(--pad, 1));
+  }
+  #touch [data-press="dash"] {
+    bottom: var(--foot);
+  }
+  #touch [data-press="guard"] {
+    inset-inline-end: var(--edge);
+  }
+}
+/* A point: the stick's middle at rest, where it only shows which thumb steers. From there it goes under the thumb. */
+#stick {
+  position: absolute;
+  inset-inline-start: calc(max(26px, var(--notch-stick)) + 48px);
+  bottom: calc(var(--foot) + 44px);
+  width: 0;
+  height: 0;
+  transition: opacity 0.15s;
+}
+/* Its ring, and the knob that goes with the thumb. */
+#stick canvas {
+  position: absolute;
+  inset: -48px;
+  width: 96px;
+  height: 96px;
+}
+#stick canvas + canvas {
+  inset: -24px;
+  width: 48px;
+  height: 48px;
+}
+/* A drawn thumb that shows a gesture, placed by its tip. */
+.thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 68px;
+  height: 96px;
+  opacity: 0;
+  transform-origin: 0 0;
+}
+
+/*
+ * A story page: a sheet of paper that comes up over the game, and goes on up when it has been read. src/comic/book.ts
+ * draws on it. The stage takes the touches.
+ */
+.comic {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background: #e5d6ba;
+  pointer-events: none;
+}
+.comic.up {
+  visibility: visible;
+  animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.comic.gone {
+  translate: 0 -101%;
+  transition:
+    translate 0.22s cubic-bezier(0.5, 0, 0.8, 0.4),
+    visibility 0s 0.22s;
+}
+.comic.calm {
+  animation: none;
+  transition: none;
+}
+@keyframes sheet-up {
+  from {
+    translate: 0 101%;
+  }
+}
+.comic canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+/* Only heard. */
+.comic .said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* The thumbs have nothing to do on a page, and the pause button moves into its paper corner. */
+.reading :is(#touch, #after) {
+  visibility: hidden;
+}
+.reading #menu-button,
+body.reading.touching #menu-button {
+  inset: auto var(--page-right, 8px) var(--page-bottom, 8px) auto;
+  z-index: 1;
+  background: none;
+}
+.reading #menu-button span {
+  width: 10px;
+  height: 12px;
+  border-inline: 3px solid #486e91;
+}
+
+/* Menu */
+dialog {
+  width: min(30em, calc(100vw - 24px));
+  /* Clear of a notch at the top of a phone held upright. */
+  inset-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  padding: 0;
+  border: 4px solid var(--ink);
+  border-radius: 0;
+  background: var(--deep);
+  color: var(--paper);
+  overscroll-behavior: contain;
+  /* It scrolls but does not zoom. The game does not either, so a zoomed page could never be brought back. */
+  touch-action: pan-y;
+}
+dialog:focus {
+  outline: none;
+}
+dialog::backdrop {
+  background: #0b1526b3;
+}
+.sheet {
+  padding: 22px 26px 26px;
+}
+.sheet h2 {
+  margin: 0 0 14px;
+  font-size: 2.2em;
+  line-height: 1;
+}
+.sheet h3 {
+  margin: 26px 0 8px;
+  font-size: 1.28em;
+}
+.sheet p {
+  margin: 0 0 12px;
+  max-width: 58ch;
+  color: var(--soft);
+}
+.sheet a {
+  color: var(--paper);
+  text-underline-offset: 4px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.act {
+  min-height: 46px;
+  padding: 8px 18px;
+  border: 0;
+  background: var(--wash);
+  box-shadow: inset 0 -4px 0 #0004;
+}
+.act.main {
+  background: var(--red);
+}
+.act:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+.field {
+  display: grid;
+  grid-template-columns: 1fr minmax(120px, 220px) 52px;
+  align-items: center;
+  gap: 14px;
+  min-height: 42px;
+}
+.field output {
+  text-align: right;
+}
+.field small,
+.check small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.86em;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--red);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+}
+.check label {
+  flex: 1;
+  cursor: pointer;
+}
+input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--red);
+}
+.feats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12em, 1fr));
+  gap: 10px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feats li {
+  padding-left: 14px;
+  border-left: 5px solid #ffffff2e;
+}
+.feats .done {
+  border-color: var(--red);
+}
+.feats b {
+  display: block;
+}
+.feats small {
+  color: var(--soft);
+  font-size: 0.86em;
+}
+.lab {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12em, 1fr));
+  column-gap: 28px;
+}
+.lab a {
+  font-size: 0.86em;
+  color: var(--soft);
+}
+.keys {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px 10px;
+}
+.keys button {
+  min-width: 84px;
+  min-height: 40px;
+  border: 2px solid var(--wash);
+  background: var(--ink);
+}
+.keys button.waiting {
+  border-color: var(--paper);
+}
+.note {
+  min-height: 1.4em;
+  color: var(--paper) !important;
+}
+@media (max-width: 520px) {
+  .sheet {
+    padding: 18px 16px 22px;
+  }
+  .field {
+    grid-template-columns: 1fr 52px;
+    row-gap: 2px;
+    margin-bottom: 14px;
+  }
+  .field input {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+/* The pause menu under thumbs: everything wanted often on the first screen, the rest folded away. */
+.sheet.thumbs {
+  display: grid;
+  gap: 14px 26px;
+  padding: 18px 20px 22px;
+}
+.thumbs .row {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.thumbs .act {
+  min-height: 56px;
+}
+.thumbs details .row {
+  grid-template-columns: 1fr 1fr;
+}
+.thumbs .field {
+  grid-template-columns: 6em 1fr;
+  min-height: 48px;
+  margin: 0;
+}
+.thumbs .field:has(output) {
+  grid-template-columns: 6em 1fr 1.6em;
+}
+.thumbs .field input {
+  grid-row: auto;
+  grid-column: auto;
+}
+.thumbs .check {
+  min-height: 48px;
+}
+.thumbs .check label {
+  order: -1;
+}
+.thumbs input[type="range"] {
+  height: 48px;
+  margin: 0;
+  background: none;
+  appearance: none;
+}
+.thumbs input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px;
+  background: var(--ink);
+}
+.thumbs input[type="range"]::-moz-range-track {
+  height: 10px;
+  background: var(--ink);
+}
+.thumbs input[type="range"]::-webkit-slider-thumb {
+  width: 30px;
+  height: 34px;
+  margin-top: -12px;
+  border: 4px solid var(--ink);
+  border-radius: 0;
+  background: var(--red);
+  appearance: none;
+}
+.thumbs input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 26px;
+  border: 4px solid var(--ink);
+  border-radius: 0;
+  background: var(--red);
+}
+.thumbs input[type="checkbox"] {
+  position: relative;
+  width: 64px;
+  height: 34px;
+  background: var(--ink);
+  appearance: none;
+}
+.thumbs input[type="checkbox"]::before {
+  position: absolute;
+  inset: 4px 34px 4px 4px;
+  background: var(--soft);
+  content: "";
+}
+.thumbs input[type="checkbox"]:checked::before {
+  inset: 4px 4px 4px 34px;
+  background: var(--red);
+}
+.thumbs details {
+  grid-column: 1 / -1;
+  border-top: 3px solid var(--ink);
+}
+.thumbs summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+}
+.thumbs summary::-webkit-details-marker {
+  display: none;
+}
+.thumbs summary::after {
+  margin-left: auto;
+  content: "+";
+}
+.thumbs details[open] summary::after {
+  content: "-";
+}
+dialog.thumbed {
+  width: min(34em, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+}
+@media (orientation: landscape) {
+  .sheet.thumbs {
+    grid-template-columns: 11em 1fr;
+  }
+}
+/* On a low screen closer rows bring the first folded one into view whole. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .sheet.thumbs {
+    padding-top: 12px;
+  }
+  .thumbs :is(.field, .check, input[type="range"]) {
+    min-height: 44px;
+    height: 44px;
+  }
+}

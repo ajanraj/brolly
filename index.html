@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Brolly</title>
+    <meta name="description" content="A cat who hates the rain takes it up with the storm. A short action game played with one red umbrella." />
+    <meta name="theme-color" content="#0f2140" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Brolly" />
+    <meta property="og:description" content="A cat who hates the rain takes it up with the storm." />
+    <meta property="og:image" content="/card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A cat under a red umbrella on a tiled roof in the rain." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="view" role="img" aria-label="Brolly, an action game. A cat with a red umbrella fights storm spirits on a rooftop."></canvas>
+      <button id="menu-button" type="button" aria-label="Pause and settings"><span aria-hidden="true"></span></button>
+      <div id="after" hidden>
+        <button id="again" type="button">Title</button>
+        <button id="share" type="button">Copy result</button>
+      </div>
+      <!-- Only drawn. The whole screen takes the touches, see src/touch.ts. -->
+      <div id="touch" aria-hidden="true" hidden>
+        <div id="stick"></div>
+        <span data-press="guard"></span>
+        <span data-press="dash"></span>
+        <span data-press="jump"></span>
+      </div>
+    </main>
+    <dialog id="menu" aria-labelledby="menu-title"></dialog>
+    <noscript>Brolly needs JavaScript to run. Turn it on and reload the page.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

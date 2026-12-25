@@ -1,0 +1,26 @@
+{
+  "name": "brolly",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A cat, a red umbrella and a thunderstorm. A browser action game built with the Second Nature game-feel patterns.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "icons": "bun scripts/icons.ts",
+    "test": "bun test",
+    "check": "bun test && bun run build && wrangler deploy --dry-run",
+    "deploy": "bun run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "^5.3.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}

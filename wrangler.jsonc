@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "brolly",
+  "compatibility_date": "2026-12-17",
+  // Static files only: no Worker code runs, so every request is served from the edge cache.
+  "assets": { "directory": "./dist" }
+}

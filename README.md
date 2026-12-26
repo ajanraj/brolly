@@ -1,15 +1,14 @@
+[![Brolly: a cat with a red umbrella glares up at a storm as big as a town](.github/cover.jpg)](https://brolly.ajanraj.com)
+
 # Brolly
 
 A cat who hates the rain takes it up with the storm. A short action game for the browser: twelve waves over three rooftops, two bosses, and one red umbrella.
 
-![The cat under its umbrella on a tiled roof in the rain](public/card.png)
+**[Play it in your browser](https://brolly.ajanraj.com)**, with a keyboard, mouse, gamepad or phone. Nothing to install.
+
+![The cat lunges at the storm again and again without touching the roof](.github/fight.gif)
 
 ## Play
-
-```sh
-bun install
-bun run dev
-```
 
 | | Keyboard | Mouse | Gamepad | Touch |
 | --- | --- | --- | --- | --- |
@@ -62,6 +61,14 @@ A run is saved after every wave, and a wave whose story page is still up has not
 
 ## Code
 
+You need [Bun](https://bun.sh).
+
+```sh
+bun install
+bun run dev
+bun test
+```
+
 | Path | What it holds |
 | --- | --- |
 | `src/tuning.ts` | Every feel value and the pattern switches |
@@ -100,6 +107,8 @@ bun run deploy   # needs a Cloudflare login
 
 Settings are in `wrangler.jsonc`, and response headers in `public/_headers`. The game lives at `brolly.ajanraj.com` and nowhere else. Players' best times are kept by their browser for that address, so moving the game loses them. The address is also in `index.html`, for link previews, and in `src/counts.ts`.
 
+To host a copy of your own, change the route in `wrangler.jsonc` and the address in `index.html`. A copy counts nobody, because counting only starts at the address in `src/counts.ts`.
+
 ## What is counted
 
 On its public address the game tells the [Umami](https://umami.is) at `umami.ajanraj.com` about each visit, each wave begun, resumed, lost and cleared, each run finished, and errors. It also tells which charms, feats and ranks players get, what they find for the first time (a perfect block, a caught lightning, a chain of ten), which story pages they read or skip, which settings and feel tricks they change, shared results and challenges, and where they were when they left. The wave is part of the name, as in `storm 03 lost`, with the device, the cause and the attempt beside it. It sets no cookies and sends no names, and a browser that asks not to be tracked is left alone. Anywhere else, such as in development, nothing is loaded or sent. Without a connection to Umami the game plays on as usual.
@@ -114,4 +123,4 @@ The seven notes heard on the way stop just short of the last one, which is only 
 
 ## Licence
 
-[MIT](LICENSE). The typeface, Jersey 10, has its own: the SIL Open Font License.
+[MIT](LICENSE). The typeface, Jersey 10, has its own: the [SIL Open Font License](public/jersey-10-OFL.txt). A few small drawing helpers follow those of Second Nature, which is also MIT, copyright 2026 Sunil Pai.

@@ -192,7 +192,7 @@ export class Menu {
 
     const credit = el("a", { href: PATTERN_SITE, target: "_blank", rel: "noopener" }, "Second Nature");
     const title = el("h2", { id: "menu-title" }, "Paused");
-    const motion = [range("Screen shake", "shake"), range("Lightning flashes", "flash")];
+    const motion = [range("Screen shake", "shake"), range("Flashes", "flash")];
     const captions = check("Captions for sounds", () => s.captions, (v) => (s.captions = v));
     const story = [
       ...(h.readStory ? [el("div", { className: "row" }, button("Read the story", () => close(h.readStory!)))] : []),

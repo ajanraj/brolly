@@ -3,5 +3,9 @@
   "name": "brolly",
   "compatibility_date": "2026-12-17",
   // Static files only: no Worker code runs, so every request is served from the edge cache.
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist" },
+  // The only address. Best times are kept by the browser for one address, so a second one would split them.
+  "routes": [{ "pattern": "brolly.ajanraj.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
 }

@@ -77,7 +77,8 @@ export type GameEvent =
   | { t: "pickup"; x: number; y: number; streak: number }
   | { t: "heal"; x: number; y: number }
   | { t: "charm"; x: number; y: number; id: CharmId }
-  | { t: "wave"; index: number }
+  /** resumed: a saved run is played on from here. */
+  | { t: "wave"; index: number; resumed?: boolean }
   | { t: "clear"; index: number; timeS: number }
   | { t: "arena" }
   | { t: "hush" }

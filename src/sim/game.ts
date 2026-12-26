@@ -262,7 +262,7 @@ export class Game {
   dice: () => number = seededRandom(0);
   private group = 0;
   private groupS = 0;
-  private lossesHere = 0;
+  lossesHere = 0;
   private nextId = 1;
   /** Steps taken so far. Lets the caller know when presses have been used. */
   steps = 0;
@@ -490,13 +490,13 @@ export class Game {
       this.recover(save);
       this.offerCharms();
     } else {
-      this.startWave(next, true);
+      this.startWave(next, true, next > 0);
       this.recover(save);
       this.keep(next);
     }
   }
 
-  private startWave(index: number, fresh: boolean): void {
+  private startWave(index: number, fresh: boolean, resumed = false): void {
     this.clearField();
     this.waveIndex = index;
     this.gatherWeather();
@@ -513,7 +513,7 @@ export class Game {
     this.firstShotFired = false;
     this.setMode("wave");
     this.keep(index);
-    this.emit({ t: "wave", index });
+    this.emit({ t: "wave", index, ...(resumed && { resumed }) });
     if (this.bigWave && !this.again) this.emit({ t: "hush" });
   }
 

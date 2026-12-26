@@ -1,5 +1,6 @@
 import "./style.css";
 import { Reader } from "./comic/reader";
+import { count, countFor, lostCount, startCounting } from "./counts";
 import { Input, keyName } from "./input";
 import { addRun, FEATS, featsFor, mergeRecords, PAGE_IDS, shareText, type FeatId } from "./records";
 import { load, onStored, parseChallenge, parseRecords, parseRun, parseSettings, store } from "./settings";
@@ -107,7 +108,10 @@ const turnDay = (): void => {
 
 const home = (): void => {
   // A wave whose page is still up has not begun, so leaving loses nothing.
-  if (!reader.holdsWave) game.walkOut();
+  if (!reader.holdsWave) {
+    if (game.mode === "wave") count(...lostCount(game, input.device, "left"));
+    game.walkOut();
+  }
   reader.leaveRun();
   held = [];
   // Another tab may have stored its own run since. A run worth continuing replaces it, so a reload
@@ -117,6 +121,11 @@ const home = (): void => {
   game.toTitle();
   view.showPoster();
   showPrompts();
+};
+
+const restart = (): void => {
+  count(...lostCount(game, input.device, "restarted"));
+  game.retry();
 };
 
 const pause = (): void => {
@@ -143,7 +152,7 @@ const pause = (): void => {
       holdS = reader.holdsWave ? 0 : HOLD_S;
       sound.pause(false);
     },
-    restartWave: game.mode === "wave" && !reader.holdsWave ? () => game.retry() : null,
+    restartWave: game.mode === "wave" && !reader.holdsWave ? restart : null,
     // Up to the last page met, with any before it whose pictures never came in time.
     readStory: records.pages.length ? () => reader.again(PAGE_IDS.filter((n) => n <= Math.max(...records.pages))) : null,
     toTitle: running ? home : null,
@@ -181,6 +190,8 @@ let readyWas = false;
 const CUE_RUMBLE: Partial<Record<Cue["t"], [number, number]>> = { clank: RUMBLE.clank, sits: [0.8, 180], home: [1, 400] };
 
 const handle = (e: GameEvent): void => {
+  const counted = countFor(e, game, input.device);
+  if (counted) count(...counted);
   if (e.t === "win") {
     // Before the finish is counted, or no run would ever be the first.
     view.story.brief = records.feats.includes("finish");
@@ -580,6 +591,7 @@ const frame = (now: number): void => {
   if (view.posterUp && game.mode === "title") {
     // Nothing moves behind the picture. The press that lifts it does nothing else.
     if ((begin || input.tapped) && view.leavePoster()) {
+      count("picture left", { device: input.device });
       sound.open();
       // The first storm can be a few seconds away.
       getPages();
@@ -655,6 +667,7 @@ const frame = (now: number): void => {
   }
   if (performance.now() - touchedAt > QUIET_MS) after.inert = false;
 };
+startCounting();
 // Words are drawn on the canvas, so wait for the typeface before the first frame.
 void document.fonts.load('20px "Jersey 10"').finally(() => {
   requestAnimationFrame(frame);

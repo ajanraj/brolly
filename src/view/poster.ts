@@ -101,7 +101,8 @@ export const CALICO = { white: "#fdf6e6", black: "#262635", ginger: "#e08a3c" };
 
 /** Radius of the open umbrella over the cat on the opening picture. */
 export const POSTER_CANOPY_PX = 62;
-export const canopy = (c: Ctx, x: number, y: number, r: number, spin: number, shade = false): void => {
+/** plain: how far its band, its shading and its middle have gone over to one red, 0 to 1. */
+export const canopy = (c: Ctx, x: number, y: number, r: number, spin: number, shade = false, plain = 0): void => {
   const n = 16;
   const ring = (rad: number, scallop: number): Pt[] =>
     Array.from({ length: n * 4 }, (_, i): Pt => {
@@ -120,17 +121,17 @@ export const canopy = (c: Ctx, x: number, y: number, r: number, spin: number, sh
       const light = Math.cos(mid + 2.3);
       const col = light > 0.45 ? RED_HI : light < -0.4 ? mix(RED, RED_LO, 0.55) : RED;
       const q = r * 0.965;
-      poly(c, [[x, y], [x + Math.cos(a) * q, y + Math.sin(a) * q], [x + Math.cos(b) * q, y + Math.sin(b) * q]], col);
+      poly(c, [[x, y], [x + Math.cos(a) * q, y + Math.sin(a) * q], [x + Math.cos(b) * q, y + Math.sin(b) * q]], mix(col, RED, plain));
     }
   }
-  poly(c, ring(r * 0.72, 0), PAPER);
+  if (plain < 1) poly(c, ring(r * 0.72, 0), mix(PAPER, RED, plain));
   poly(c, ring(r * 0.5, 0), RED);
-  if (shade) poly(c, ring(r * 0.2, 0), RED_LO);
+  if (shade) poly(c, ring(r * 0.2, 0), mix(RED_LO, RED, plain));
   for (let i = 0; i < n; i++) {
     const a = spin + (i / n) * Math.PI * 2;
-    line(c, x, y, x + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1), RED_LO, r > 150 ? 3 : 1);
+    line(c, x, y, x + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1), mix(RED_LO, RED, plain * 0.4), r > 150 && plain < 1 ? 3 : 1);
   }
-  disc(c, x, y, Math.max(3, r * 0.07), INK);
+  disc(c, x, y, Math.max(3, r * 0.07 * (1 - plain * 0.6)), INK);
 };
 
 // ------------------------------------------------------------------ Lettering

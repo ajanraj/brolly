@@ -167,6 +167,9 @@ const captionFor = (e: GameEvent): string | undefined => {
 const SEAT_HALF_PX = 58;
 const KASA_HALF_TALL_PX = SHAPES.kasa.tall / 2;
 
+/** Knocks that come in quick chains, as on a big enemy, build up to no more than this. Beyond it the picture flickers. */
+const CHAIN_SHAKE = 0.5;
+
 /** Everything that decorates an event and has no say in the rules. */
 export class Effects {
   bits: Bit[] = [];
@@ -244,8 +247,9 @@ export class Effects {
     if (Math.hypot(e.x - p.x, e.y - p.y) < CONTACT_PX) this.squash(Math.abs(e.dx) > 0.5 ? 1.26 : 0.76);
   }
 
-  private shake(k: number): void {
-    if (this.game.on.shake) this.trauma = Math.min(1, this.trauma + k);
+  /** most: as far as this kind of knock can take it, however many come at once. */
+  private shake(k: number, most = 1): void {
+    if (this.game.on.shake) this.trauma = Math.max(this.trauma, Math.min(most, this.trauma + k));
   }
 
   private squash(sx: number): void {
@@ -382,7 +386,7 @@ export class Effects {
         this.spray(e.x, e.y, e.dx > 0 ? Math.PI : 0, 1.6, 7, 170, ["#ffffff", "#c6d2d2"], 0.3);
         break;
       case "hit":
-        this.shake(0.26);
+        this.shake(0.26, CHAIN_SHAKE);
         this.push(e.dx, e.dy, e.damage >= 2 ? KICK_PX.heavy : KICK_PX.light);
         this.stretch(e);
         this.mark("cut", e.x, e.y, Math.atan2(e.dy, e.dx), 26, 0.16);
@@ -413,7 +417,7 @@ export class Effects {
         this.label("Shell broken", e.x, e.y - 34);
         break;
       case "burst":
-        this.shake(0.35);
+        this.shake(0.35, CHAIN_SHAKE);
         this.push(this.game.player.dashX, this.game.player.dashY, KICK_PX.heavy);
         this.mark("ring", e.x, e.y, 0, T.chargeBurstPx + 10, 0.3);
         this.mark("burst", e.x, e.y, 0, 34, 0.22);
@@ -480,7 +484,7 @@ export class Effects {
         this.spray(e.x, e.y, up, 2.6, 6, 110, [DANGER, "#fff6d8"], 0.3);
         break;
       case "bolt":
-        this.shake(0.34);
+        this.shake(0.34, CHAIN_SHAKE);
         this.flash = Math.max(this.flash, 0.6);
         this.spray(e.x, e.y - 2, up, 2.4, 12, 220, [DANGER, "#ffffff"], 0.4);
         this.puddle(e.x, 14);
@@ -507,8 +511,9 @@ export class Effects {
         this.spray(e.x, e.y, 0, 6.3, 30, 230, [RED, PAPER, RED_HI], 0.7);
         break;
       case "roar":
-        this.shake(0.9);
-        for (let i = 1; i <= 3; i++) this.mark("ring", e.x, e.y, 0, 60 * i, 0.3 + i * 0.16);
+        this.shake(0.9, CHAIN_SHAKE);
+        // Only one, and wide at once: rings that open one after another over a body this big make it flicker.
+        this.mark("ring", e.x, e.y, 0, 180, 0.6);
         break;
       case "arena":
         this.reset();

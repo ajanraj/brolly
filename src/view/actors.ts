@@ -278,6 +278,8 @@ export interface EnemyLook {
   y: number;
   t: number;
   solid: string | null;
+  /** A big enemy giving way under a blow: pressed down a little, with a white edge. */
+  dented?: boolean;
   squash: boolean;
   alpha?: number;
   /** Without the lid, once it has come off. */
@@ -564,6 +566,12 @@ const lidParts = (s: Ctx, x: number, y: number, iron: string): void => {
   disc(s, x, y - 4, 2.5, RED);
 };
 
+/** Height and width of a big enemy, and its edge, with the last blow taken into account. */
+const dent = (o: EnemyLook, sy: number): { sy: number; sx: number; outline?: string } => {
+  const tall = sy * (o.dented && o.squash ? 0.93 : 1);
+  return { sy: tall, sx: 2 - tall, outline: o.dented ? "#ffffff" : undefined };
+};
+
 const drawKettle = (c: Ctx, e: Enemy, o: EnemyLook, wind: number, shiver: number, angry: boolean): void => {
   const f = e.face;
   const open = e.state === "stunned";
@@ -639,17 +647,19 @@ const drawKettle = (c: Ctx, e: Enemy, o: EnemyLook, wind: number, shiver: number
       disc(s, CX + 30 * f, CY - 9 - wind * 8, 5.5, skin);
       poly(s, [[CX + 31 * f, CY - 10 - wind * 8], [CX + 37 * f, CY - 15 - wind * 8], [CX + 35 * f, CY - 8 - wind * 8]], INK);
     },
-    { sy, sx: 2 - sy, solid: o.solid, alpha: o.alpha },
+    { ...dent(o, sy), solid: o.solid, alpha: o.alpha },
   );
 };
 
-/** Crescents of wind circling anything a plain lunge cannot reach. They flare when struck. */
+/** Slow enough that fewer than three of the five crescents of a wind shell pass any place in a second, or they would flicker. */
+const SHELL_TURN_RAD_S = 3;
+/** Crescents of wind circling anything a plain lunge cannot reach. They flare when struck, but not around a big enemy: there it would be a strobe. */
 export const drawShell = (c: Ctx, x: number, y: number, rx: number, ry: number, t: number, struckS: number, crown = false): void => {
   const flare = struckS < 0.25 ? 1 - struckS / 0.25 : 0;
   const n = 5;
   const wide = Math.max(3, rx * 0.13) + flare * 2;
   for (let i = 0; i < n; i++) {
-    const from = t * 4.2 + (i / n) * Math.PI * 2;
+    const from = t * SHELL_TURN_RAD_S + (i / n) * Math.PI * 2;
     const at = (k: number, off: number): Pt => {
       const a = from + k * 1.05;
       const grow = 1 + flare * 0.12;
@@ -752,7 +762,7 @@ const drawBoss = (c: Ctx, e: Enemy, o: EnemyLook, wind: number, shiver: number):
         box(s, fx + i * 5 - 1, y + 12 + gape - (i % 2 ? 1 : 3), 3, i % 2 ? 2 : 4, PAPER);
       }
     },
-    { sy, sx: 2 - sy, solid: o.solid, alpha: o.alpha },
+    { ...dent(o, sy), solid: o.solid, alpha: o.alpha },
   );
 };
 

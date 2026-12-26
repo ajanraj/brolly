@@ -69,6 +69,17 @@ const SNAP_PX = 1;
 const SNAP_S = 0.08;
 /** Ready at the top of a jump, the umbrella comes up this far open, before the glide opens it all the way. */
 const READY_OPEN = 0.5;
+/**
+ * A big enemy hit again within this long of its last white moment gives way under the blow, with a white edge, instead of turning white all over. It fills enough of the
+ * view that a quick chain would be a strobe: the limit for safe pictures is three large flashes in a second.
+ */
+const BIG_FLASH_GAP_S = 0.8;
+/** How far the umbrella turns as it swings up to wipe the view, in radians. It is still by the time it is huge, or its ribs would flicker. */
+const WIPE_TURN_RAD = 4;
+/** It is plain red from this share of the wipe on, while it is still small. Striped, it would send band after band across the view as it grows. */
+const WIPE_PLAIN_AT = 0.16;
+const wipePlain = (k: number): number => clamp(k / WIPE_PLAIN_AT, 0, 1);
+const wipeTurn = (k: number): number => WIPE_TURN_RAD * (1 - (1 - clamp(k / 0.35, 0, 1)) ** 2);
 /** White flash of the umbrella when a lunge is earned back in the air. */
 const EARNED_FLASH_S = 0.06;
 /** The brush stroke behind a lunge, and behind a swoop. */
@@ -247,6 +258,14 @@ export class Renderer {
   private poster = new Poster();
   readonly story: Story;
   private morning = new Morning();
+  /** Whether whoever is hit turns white. Not with flashes turned all the way down. */
+  private get flashes(): boolean {
+    return this.game.on.flash && this.flashK > 0;
+  }
+
+  /** How the big enemy shows the hit it is showing now, and when it was last white all over. */
+  private bigLit: "all" | "edge" | null = null;
+  private bigWhiteAt = -Infinity;
   /** The opening picture is up. Any press opens the umbrella and reveals the roof. */
   posterUp = true;
   private opening = 0;
@@ -589,7 +608,7 @@ export class Renderer {
     this.ripples(c);
     this.droplets(c, k);
     // In front of the water that spills from it, which shows once the body has left.
-    for (const b of this.fx.felled) drawFelled(c, b, this.time, g.on.flash && b.age <= 0 ? "#ffffff" : null, g.on.squash);
+    for (const b of this.fx.felled) drawFelled(c, b, this.time, this.flashes && b.age <= 0 ? "#ffffff" : null, g.on.squash);
     if (g.mode === "dead") {
       this.shots(c, k, g.shots);
       this.spotlight(c, k);
@@ -650,14 +669,14 @@ export class Renderer {
     const far = Math.hypot(this.viewW, this.viewH) / 2 + 12;
     if (k < 0.45) {
       const q = (k / 0.45) ** 2.2;
-      canopy(c, x + (this.viewW / 2 - x) * q, y + (this.viewH / 2 - y) * q, r + (far * 1.45 - r) * q, k * 9, true);
+      canopy(c, x + (this.viewW / 2 - x) * q, y + (this.viewH / 2 - y) * q, r + (far * 1.45 - r) * q, wipeTurn(k), true, wipePlain(k));
       words.length = 0;
       return;
     }
     const q = 1 - (1 - (k - 0.45) / 0.55) ** 2.6;
     const o = this.copy;
     o.globalCompositeOperation = "source-over";
-    canopy(o, this.viewW / 2, this.viewH / 2, far * 1.45, k * 9, true);
+    canopy(o, this.viewW / 2, this.viewH / 2, far * 1.45, wipeTurn(k), true, wipePlain(k));
     o.globalCompositeOperation = "destination-out";
     disc(o, this.viewW / 2, this.viewH / 2, far * q, "#000000");
     o.globalCompositeOperation = "source-over";
@@ -684,11 +703,20 @@ export class Renderer {
     const x = e.px + (e.x - e.px) * k;
     const y = e.py + (e.y - e.py) * k;
     const forming = e.state === "arriving" && !BIG[e.kind];
+    const struck = g.on.flash && (e.flashS > 0 || (g.freezeS > 0 && e.sinceHitS < 0.02));
+    if (BIG[e.kind]) {
+      // Decided as each flash begins, and kept to its end.
+      if (!struck) this.bigLit = null;
+      else this.bigLit ??= !this.flashes || this.time - this.bigWhiteAt < BIG_FLASH_GAP_S ? "edge" : "all";
+      if (this.bigLit === "all") this.bigWhiteAt = this.time;
+    }
+    const edged = struck && this.bigLit === "edge" && BIG[e.kind] !== undefined;
     drawEnemy(c, e, {
       x: e.kind === "kettle" && e.state === "arriving" ? this.story.kettleX(x, y) : x,
       y,
       t: g.stillAirS > 0 ? 0 : g.timeS,
-      solid: g.on.flash && (e.flashS > 0 || (g.freezeS > 0 && e.sinceHitS < 0.02)) ? "#ffffff" : null,
+      solid: struck && this.flashes && !edged ? "#ffffff" : null,
+      dented: edged,
       squash: g.on.squash,
       gazeX: e.kind === "boss" ? this.story.bed?.x : undefined,
       tremor: this.story.tremor,
@@ -697,7 +725,7 @@ export class Renderer {
     if (!e.shell || e.state === "arriving") return;
     const big = e.kind === "boss";
     const open = crownOpen(e);
-    drawShell(c, e.x, enemyMiddle(e) + (big ? -4 : 0), big ? 56 : 21, big ? 40 : 18, this.time, e.sinceHitS, open);
+    drawShell(c, e.x, enemyMiddle(e) + (big ? -4 : 0), big ? 56 : 21, big ? 40 : 18, this.time, big ? Infinity : e.sinceHitS, open);
     const bob = Math.sin(this.time * 9) * 2;
     if (open) for (let i = 0; i < 2; i++) for (const d of [-1, 1]) line(c, e.x + d * 8, e.y - 64 + i * 7 + bob, e.x, e.y - 58 + i * 7 + bob, "#ffffff", 2);
   }
@@ -1270,7 +1298,7 @@ export class Renderer {
       breath: Math.sin(this.time * (told?.lying ? 1.6 : 3)) * 0.5 + 0.5,
       lying: told?.lying ?? null,
       recoil,
-      umbrella: this.earnedS > 0 && g.on.flash ? UMBRELLA.earned : spent ? UMBRELLA.spent : UMBRELLA.ready,
+      umbrella: this.earnedS > 0 && this.flashes ? UMBRELLA.earned : spent ? UMBRELLA.spent : UMBRELLA.ready,
       snap: this.snapS > 0 ? SNAP_PX : 0,
       spin: g.charms.has("pinwheel") ? this.time * 14 : 0,
     };
@@ -1278,7 +1306,7 @@ export class Renderer {
     drawCat(c, x, y, pose, {
       sx: this.fx.sx,
       sy: this.fx.sy,
-      solid: g.on.flash && g.freezeS > 0 && p.mercyS > T.mercyS - 0.05 ? "#ffffff" : null,
+      solid: this.flashes && g.freezeS > 0 && p.mercyS > T.mercyS - 0.05 ? "#ffffff" : null,
       alpha: blink ? 0.45 : lift < 0.1 ? 0 : 1,
     });
   }
@@ -1329,7 +1357,7 @@ export class Renderer {
       snap: 0,
       spin: 0,
     };
-    drawCat(c, p.x, y, pose, { sx: this.fx.sx, sy: this.fx.sy, solid: held && g.on.flash ? "#ffffff" : null, alpha: 1 });
+    drawCat(c, p.x, y, pose, { sx: this.fx.sx, sy: this.fx.sy, solid: held && this.flashes ? "#ffffff" : null, alpha: 1 });
     if (held) return;
     for (let i = 0; i < DEATH_DRIPS; i++) {
       const q = (t * 2.2 + noise(i * 3)) % 1;

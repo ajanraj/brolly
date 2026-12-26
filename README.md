@@ -54,6 +54,8 @@ The target: **light on your feet, heavy on contact.**
 
 The game is built with the patterns from [Second Nature](https://secondnature.sunilpai.dev) by Sunil Pai. Every number is in [`src/tuning.ts`](src/tuning.ts), with units in its name, and 27 patterns have their own switch. Open the pause menu and look for "Feel lab" to turn them on and off. They all start on. Each one links to its animated explanation.
 
+Flashes are kept under the limit for safe pictures, which is three large ones in a second. A boss turns white all over at most about once a second, and only gives way a little, with a white edge, for the hits between. Knocks in a quick chain only shake the picture so far, and the umbrella that wipes the view is plain red by the time it is large. **Flashes** and **Screen shake** in the pause menu turn both down, and both start at nothing for anyone whose device asks for less motion.
+
 The first fall off a roof in each wave costs nothing. Two kinds of quiet help are worth knowing about. On a touch screen, hail that reaches the cat waits 60 ms before it hurts, and an umbrella opened by then still stops it. That is about what a thumb loses on its way to the button, and it changes nothing for keys, mouse, gamepad or anyone who leaves the umbrella shut. The other comes after repeated losses on the same wave: enemy wind-ups get up to 20% longer, and every third loss there adds a spare heart, up to two, until you clear it. The switch for that is "Gentler after losses".
 
 A run is saved after every wave, and a wave whose story page is still up has not begun. Leaving in the middle of one counts as losing it, with its time and hits, so a record or a challenge time is always the whole story.
@@ -79,6 +81,7 @@ A run is saved after every wave, and a wave whose story page is still up has not
 | `src/view/pads.ts` | Draws the touch buttons, the stick and the thumbs that teach them |
 | `src/view/lesson.ts` | Which lesson is due, for keys and for the drawn thumbs |
 | `src/phone.ts` | Full screen, and keeping the screen lit |
+| `src/counts.ts` | What is counted of the players, and where that is sent |
 | `src/records.ts`, `src/settings.ts` | Best runs, feats, lessons learned, pages met, settings, and checks on everything read from storage |
 | `test/` | Timing windows just inside and outside each limit, stored records, and a bot that plays full runs |
 
@@ -95,7 +98,11 @@ bun run check    # tests, build and a dry-run deploy
 bun run deploy   # needs a Cloudflare login
 ```
 
-Settings are in `wrangler.jsonc`, and response headers in `public/_headers`. After choosing a domain, make `og:image` in `index.html` a full URL, because most sites ignore relative ones in link previews.
+Settings are in `wrangler.jsonc`, and response headers in `public/_headers`. The game lives at `brolly.ajanraj.com` and nowhere else. Players' best times are kept by their browser for that address, so moving the game loses them. The address is also in `index.html`, for link previews, and in `src/counts.ts`.
+
+## What is counted
+
+On its public address the game tells the [Umami](https://umami.is) at `umami.ajanraj.com` about each visit, each wave begun, resumed, lost and cleared, each run finished, and errors. The wave is part of the name, as in `storm 03 lost`, with the device, the cause and the attempt beside it. It sets no cookies and sends no names, and a browser that asks not to be tracked is left alone. Anywhere else, such as in development, nothing is loaded or sent. Without a connection to Umami the game plays on as usual.
 
 ## The story (spoilers)
 

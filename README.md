@@ -91,6 +91,8 @@ The paintings and the code that shows them are no part of the first load. They c
 
 ## Deploy to Cloudflare
 
+Every push to `main` goes live by itself: Cloudflare builds this repository with `bun run build` and publishes it. Other branches are not built. Run the check before you push, because the build does not run the tests. To publish from your own computer instead:
+
 The build is static files, served by Workers static assets with no Worker code.
 
 ```sh

@@ -1,8 +1,8 @@
 import "./style.css";
 import { Reader } from "./comic/reader";
-import { count, countFor, lostCount, startCounting } from "./counts";
+import { count, countFor, featCount, lostCount, startCounting, Visit } from "./counts";
 import { Input, keyName } from "./input";
-import { addRun, FEATS, featsFor, mergeRecords, PAGE_IDS, shareText, type FeatId } from "./records";
+import { addRun, FEATS, featsFor, mergeRecords, PAGE_IDS, rankOf, shareText, type FeatId } from "./records";
 import { load, onStored, parseChallenge, parseRecords, parseRun, parseSettings, store } from "./settings";
 import { Game } from "./sim/game";
 import { swoopReady } from "./sim/player";
@@ -10,6 +10,7 @@ import { dayOf } from "./sim/storm";
 import { NO_INPUT, type GameEvent } from "./sim/types";
 import { canFill, fillScreen, keepAwake, letSleep } from "./phone";
 import type { Press } from "./touch";
+import { PATTERN_KEYS } from "./tuning";
 import { Menu } from "./ui";
 import { Sound } from "./view/audio";
 import { Effects } from "./view/effects";
@@ -123,6 +124,19 @@ const home = (): void => {
   showPrompts();
 };
 
+/** The settings as they were counted last. */
+let countedSettings = structuredClone(settings);
+/** Which settings players reach for, each once a visit, and where a slider was going is not told. */
+const countSettings = (): void => {
+  const was = countedSettings;
+  countedSettings = structuredClone(settings);
+  for (const k of Object.keys(settings) as (keyof typeof settings)[]) {
+    if (k === "feel") {
+      for (const p of PATTERN_KEYS) if (was.feel[p] !== settings.feel[p] && visit.once(`trick ${p}`)) count(`trick ${p} switched`, { on: settings.feel[p] });
+    } else if (JSON.stringify(was[k]) !== JSON.stringify(settings[k]) && visit.once(`setting ${k}`)) count(`setting ${k} changed`, { device: input.device });
+  }
+};
+
 const restart = (): void => {
   count(...lostCount(game, input.device, "restarted"));
   game.retry();
@@ -144,6 +158,7 @@ const pause = (): void => {
     touch: input.device === "touch",
     feats: records.feats,
     changed: () => {
+      countSettings();
       apply();
       store("settings", settings);
     },
@@ -154,7 +169,12 @@ const pause = (): void => {
     },
     restartWave: game.mode === "wave" && !reader.holdsWave ? restart : null,
     // Up to the last page met, with any before it whose pictures never came in time.
-    readStory: records.pages.length ? () => reader.again(PAGE_IDS.filter((n) => n <= Math.max(...records.pages))) : null,
+    readStory: records.pages.length
+      ? () => {
+          count("story read again", { pages: records.pages.length });
+          reader.again(PAGE_IDS.filter((n) => n <= Math.max(...records.pages)));
+        }
+      : null,
     toTitle: running ? home : null,
     fill: canFill() ? fillScreen : null,
     vibrates: input.device === "pad" || "vibrate" in navigator,
@@ -189,9 +209,13 @@ let readyWas = false;
 /** What is felt of the story as well: a lunge at whoever still hangs on the hook, the storm sitting down, and its drum coming home. */
 const CUE_RUMBLE: Partial<Record<Cue["t"], [number, number]>> = { clank: RUMBLE.clank, sits: [0.8, 180], home: [1, 400] };
 
+/** What has been counted since the page opened. */
+const visit = new Visit();
+
 const handle = (e: GameEvent): void => {
   const counted = countFor(e, game, input.device);
   if (counted) count(...counted);
+  for (const c of visit.on(e, game, input.device)) count(...c);
   if (e.t === "win") {
     // Before the finish is counted, or no run would ever be the first.
     view.story.brief = records.feats.includes("finish");
@@ -216,6 +240,7 @@ const handle = (e: GameEvent): void => {
     const kept = parseRun(load("run"));
     if (kept && kept.storm === game.storm && kept.day === game.day && kept.seed === game.seed) store("run", null);
     view.fresh = award(null);
+    if (game.finished && game.target && game.finished.storm === "today" && !game.finished.assisted) count(game.finished.timeS < game.target ? "challenge won" : "challenge lost", { device: input.device });
     if (game.finished) {
       readRecords();
       Object.assign(records, addRun(records, game.finished));
@@ -256,9 +281,10 @@ const learnThumbs = (ids: readonly ThumbId[]): void => {
 };
 
 /** A story page has been read. It is not shown again before a wave, only from the pause menu. */
-const learnPage = (n: number): void => {
+const learnPage = (n: number, read: boolean): void => {
   readRecords();
   records.pages = PAGE_IDS.filter((id) => id === n || records.pages.includes(id));
+  count(`page ${String(n).padStart(2, "0")} ${read ? "read" : "skipped"}`, { device: input.device });
   store("records", records);
 };
 
@@ -298,6 +324,7 @@ const award = (kettleHits: number | null): FeatId[] => {
   const [first] = got;
   if (!first) return [];
   records.feats.push(...got);
+  for (const id of got) count(featCount(id), { device: input.device, wave: game.waveIndex + 1 });
   store("records", records);
   if (!game.finished) toast(`Feat: ${FEATS[first].name}`);
   return got;
@@ -407,6 +434,7 @@ document.addEventListener("fullscreenchange", () => {
  * out of the wave. Coming back plays on, and the next wave stores the true figures again.
  */
 const keepIfClosed = (): void => {
+  if (visit.once("left")) count("page left", { device: input.device, minutes: Math.round(performance.now() / 6000) / 10, where: game.mode === "title" ? (view.posterUp ? "picture" : "title") : game.mode, wave: game.mode === "title" ? 0 : game.waveIndex + 1 });
   // Not begun yet. The run is stored as it should be.
   if (reader.holdsWave) return;
   if (game.mode !== "wave" && game.mode !== "dead") return;
@@ -540,6 +568,7 @@ share.addEventListener("click", () => {
   if (!done) return;
   nameShare();
   const text = shareText(done, location.origin);
+  count("result shared", { device: input.device, storm: done.storm, rank: rankOf(done), sheet: sheetWaits() });
   if (sheetWaits())
     navigator.share({ text }).catch((e: unknown) => {
       // Closing the sheet is a choice, and a second tap finds it already on its way. Anything else falls back to copying.
@@ -591,7 +620,8 @@ const frame = (now: number): void => {
   if (view.posterUp && game.mode === "title") {
     // Nothing moves behind the picture. The press that lifts it does nothing else.
     if ((begin || input.tapped) && view.leavePoster()) {
-      count("picture left", { device: input.device });
+      count("picture left", { device: input.device, seconds: Math.round(performance.now() / 1000), returning: records.pages.length > 0, installed: matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches });
+      if (challenge) count("challenge opened", { device: input.device });
       sound.open();
       // The first storm can be a few seconds away.
       getPages();

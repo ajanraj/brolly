@@ -14,8 +14,8 @@ export interface ReaderHooks {
   on: () => boolean;
   /** Pages this player has met, 1 to 12. */
   met: () => readonly number[];
-  /** This one has been read or skipped just now. */
-  learn: (n: number) => void;
+  /** This one is over: read to its end, or skipped. */
+  learn: (n: number, read: boolean) => void;
   /** The player is using a touch screen. Asked as each page goes up. */
   touch: () => boolean;
   /** Less movement is asked for. */
@@ -224,11 +224,11 @@ export class Reader {
   }
 
   /** The page has been read to its end, or skipped. */
-  private done(): void {
+  private done(read: boolean): void {
     const { up } = this;
     if (!up) return;
     if (up.before) {
-      this.hooks.learn(up.n);
+      this.hooks.learn(up.n, read);
       // After a page that came late, the wave's own.
       const own = (this.last ?? 0) + 1;
       if (up.n < own && this.canOpen(own)) {
@@ -315,7 +315,7 @@ export class Reader {
     const { up } = this;
     if (!up) return;
     const next = up.starts.slice(0, -1).find((s) => s > up.t);
-    if (next === undefined) this.done();
+    if (next === undefined) this.done(true);
     else this.moveTo(next);
   }
 
@@ -349,19 +349,19 @@ export class Reader {
     if (this.frozen) return;
     // Turned off in the menu while it was up.
     if (up.before && !this.hooks.on()) {
-      this.done();
+      this.done(false);
       return;
     }
     up.ageS += dt;
     this.dipS = Math.max(0, this.dipS - dt);
     if (this.holds) this.holdS += dt;
     if (this.holdS >= SKIP_S) {
-      this.done();
+      this.done(false);
       return;
     }
     this.moveTo(up.t + dt);
     if (up.t >= up.starts.at(-1)! && !this.holds) {
-      this.done();
+      this.done(true);
       return;
     }
     const seal = this.dipS > 0 || this.holds ? "down" : up.ageS < Math.max(up.opensS, up.turnsS) ? "pale" : "up";

@@ -102,7 +102,7 @@ Settings are in `wrangler.jsonc`, and response headers in `public/_headers`. The
 
 ## What is counted
 
-On its public address the game tells the [Umami](https://umami.is) at `umami.ajanraj.com` about each visit, each wave begun, resumed, lost and cleared, each run finished, and errors. The wave is part of the name, as in `storm 03 lost`, with the device, the cause and the attempt beside it. It sets no cookies and sends no names, and a browser that asks not to be tracked is left alone. Anywhere else, such as in development, nothing is loaded or sent. Without a connection to Umami the game plays on as usual.
+On its public address the game tells the [Umami](https://umami.is) at `umami.ajanraj.com` about each visit, each wave begun, resumed, lost and cleared, each run finished, and errors. It also tells which charms, feats and ranks players get, what they find for the first time (a perfect block, a caught lightning, a chain of ten), which story pages they read or skip, which settings and feel tricks they change, shared results and challenges, and where they were when they left. The wave is part of the name, as in `storm 03 lost`, with the device, the cause and the attempt beside it. It sets no cookies and sends no names, and a browser that asks not to be tracked is left alone. Anywhere else, such as in development, nothing is loaded or sent. Without a connection to Umami the game plays on as usual.
 
 ## The story (spoilers)
 
@@ -111,3 +111,7 @@ The storm has eight drums and has lost one. The cat has been sleeping on it, und
 The comic tells the same from the storm's side: why it does all this, and how it turns from a monster into somebody who is looking for something. It shows the studs under the blanket and lets the reader guess, but no page says what the bed is. The last page plays the storm's tune without its last note.
 
 The seven notes heard on the way stop just short of the last one, which is only played when the drum is home. The last picture changes with the run: this run's charms are pasted on the umbrella, the cat's coat shows how wet it got, a typhoon leaves bare ribs, and one umbrella dries on the roofs for every feat. A storm fishing for its dropped drum is an old joke in Japanese folk pictures from Otsu.
+
+## Licence
+
+[MIT](LICENSE). The typeface, Jersey 10, has its own: the SIL Open Font License.

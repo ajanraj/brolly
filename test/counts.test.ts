@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { countFor, type Counted } from "../src/counts";
+import { countFor, Visit, type Counted } from "../src/counts";
 import { Game } from "../src/sim/game";
 import { bot } from "./bot";
 import { DT, saved, seeded } from "./helpers";
@@ -47,5 +47,28 @@ describe("the counts", () => {
   test("end with how the run went", () => {
     const over: Counted = { storm: "today", waveIndex: 11, lossesHere: 0, assisted: false, finished: { timeS: 301.6, losses: 2, hits: 9, parries: 1, bestChain: 4, storm: "today", day: 20261224, assisted: false, splits: [] } };
     expect(countFor({ t: "win", x: 0, y: 0 }, over, "pad")).toEqual(["daily finished", { device: "pad", assisted: false, seconds: 302, losses: 2, hits: 9 }]);
+  });
+  test("tell each discovery once a visit, and every charm", () => {
+    const visit = new Visit();
+    const g: Counted = { storm: "normal", waveIndex: 2, lossesHere: 1, assisted: false, finished: null };
+    const names = (e: Parameters<Visit["on"]>[0]): string[] => visit.on(e, g, "keys").map(([name]) => name);
+    const at = { x: 0, y: 0 };
+    expect([names({ t: "parry", ...at, a: 0 }), names({ t: "parry", ...at, a: 0 })]).toEqual([["first perfect block"], []]);
+    expect([names({ t: "dash", ...at, dx: 1, dy: 0, swoop: false }), names({ t: "dash", ...at, dx: 1, dy: 0, swoop: true })]).toEqual([[], ["first double lunge"]]);
+    expect([names({ t: "rod", ...at, taken: false }), names({ t: "rod", ...at, taken: true })]).toEqual([[], ["first lightning caught"]]);
+    expect([names({ t: "charm", ...at, id: "windBlade" }), names({ t: "charm", ...at, id: "windBlade" })]).toEqual([["charm windBlade"], ["charm windBlade"]]);
+  });
+  test("follow a bot to the end of the Kettle, with its chains", () => {
+    const g = new Game({ random: seeded(3), assist: { extraHearts: 0, invincible: true } });
+    g.startRun(saved(7));
+    const visit = new Visit();
+    const play = bot();
+    const names: string[] = [];
+    for (let i = 0; i < 240 / DT && !names.includes("kettle beaten"); i++) {
+      g.step(play(g), DT);
+      for (const e of g.events.splice(0)) names.push(...visit.on(e, g, "keys").map(([name]) => name));
+    }
+    expect(names.at(-1)).toBe("kettle beaten");
+    expect(new Set(names).size).toBe(names.length);
   });
 });

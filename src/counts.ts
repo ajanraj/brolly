@@ -1,3 +1,4 @@
+import { medalOf, rankOf, type FeatId } from "./records";
 import type { Game } from "./sim/game";
 import type { StormId } from "./sim/storm";
 import type { GameEvent } from "./sim/types";
@@ -49,6 +50,57 @@ export const countFor = (e: GameEvent, g: Counted, device: string): [name: strin
       return null;
   }
 };
+
+/** Chains worth counting, each once a visit. */
+const CHAINS = [5, 10, 15, 20, 30];
+
+/** What somebody finds out or gets done for the first time in a visit, by the event that shows it. */
+const FIRSTS: Partial<Record<GameEvent["t"], string>> = {
+  glide: "first glide",
+  parry: "first perfect block",
+  spring: "first cloth bounce",
+  ride: "first alley ride",
+  shatter: "first shell broken",
+  saved: "saved by the eighth life",
+};
+
+/** Counts that depend on what has been counted before in this visit. */
+export class Visit {
+  private done = new Set<string>();
+
+  /** True the first time only. */
+  once(name: string): boolean {
+    if (this.done.has(name)) return false;
+    this.done.add(name);
+    return true;
+  }
+
+  /** What an event of the game adds beyond its wave. `chain` is the hits in a row so far. */
+  on(e: GameEvent, g: Counted, device: string): [name: string, told: Told][] {
+    const wave = g.waveIndex + 1;
+    const out: [string, Told][] = [];
+    const first = (name: string, told: Told = {}): void => {
+      if (this.once(name)) out.push([name, { device, wave, ...told }]);
+    };
+    const name = FIRSTS[e.t];
+    if (name) first(name);
+    if (e.t === "dash" && e.swoop) first("first double lunge");
+    if (e.t === "rod" && e.taken) first("first lightning caught");
+    if (e.t === "kill") {
+      for (const n of CHAINS) if (e.combo >= n) first(`chain of ${n}`);
+      if (e.kind === "kettle") out.push(["kettle beaten", { device, storm: g.storm, attempt: g.lossesHere + 1 }]);
+    }
+    if (e.t === "charm") out.push([`charm ${e.id}`, { device, wave }]);
+    if (e.t === "win" && g.finished) {
+      out.push(["thunderhead beaten", { device, storm: g.storm, attempt: g.lossesHere + 1 }]);
+      out.push([`rank ${rankOf(g.finished).toLowerCase()}`, { device, storm: g.storm, medal: medalOf(g.finished) ?? "none", chain: g.finished.bestChain, blocks: g.finished.parries }]);
+    }
+    return out;
+  }
+}
+
+/** The name a feat is counted under. */
+export const featCount = (id: FeatId): string => `feat ${id}`;
 
 /** Counts from before the tracker has come. They follow once it has. */
 const early: [string, Told][] = [];
